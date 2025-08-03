@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Malla Curricular - Abogacía UNS</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background-color: #FAF5EF;
+      color: #5C3A2E;
+    }
+    h1, h2 {
+      font-family: 'Quicksand', sans-serif;
+      color: #A9746E;
+    }
+    .container {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+    }
+    .year {
+      background-color: #E8D8C3;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .semester {
+      margin-bottom: 15px;
+    }
+    .subject {
+      background-color: #FAF5EF;
+      border: 2px solid #A9746E;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin: 5px 0;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.3s;
+    }
+    .subject.approved {
+      background-color: #8B4A3B;
+      color: white;
+    }
+    .subject.locked {
+      background-color: #ddd;
+      color: #999;
+      cursor: not-allowed;
+    }
+    .subject.locked::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      top: 0;
+      left: 100%;
+      margin-left: 5px;
+      background: #5C3A2E;
+      color: #fff;
+      padding: 3px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      font-size: 12px;
+      display: none;
+    }
+    .subject.locked:hover::after {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <h1 style="text-align:center">Universidad Nacional del Sur<br>ABOGACÍA</h1>
+  <div class="container" id="mallaContainer">
+    <!-- Aquí se insertará la malla por JavaScript -->
+  </div>
+  <script>
+    const subjects = {
+      // Ejemplo de materia: código, nombre, año, cuatrimestre, correlativas
+      '9098': { name: 'EVOLUCION INSTITUCIONAL DEL DERECHO', year: 1, sem: 1 },
+      '4675': { name: 'HISTORIA CONSTITUCIONAL', year: 1, sem: 1 },
+      '9001': { name: 'INTRODUCCION AL DERECHO', year: 1, sem: 1 },
+      '9004': { name: 'DERECHO PRIVADO-PARTE GENERAL', year: 1, sem: 2, req: ['9001'] },
+      // ... Añadir todas las materias aquí con sus requisitos (req)
+    };
+
+    const approved = new Set(JSON.parse(localStorage.getItem('aprobadas')) || []);
+
+    function canUnlock(code) {
+      const s = subjects[code];
+      if (!s.req) return true;
+      return s.req.every(r => approved.has(r));
+    }
+
+    function saveProgress() {
+      localStorage.setItem('aprobadas', JSON.stringify([...approved]));
+    }
+
+    function toggleSubject(code, element) {
+      if (element.classList.contains('locked')) return;
+      if (approved.has(code)) {
+        approved.delete(code);
+        element.classList.remove('approved');
+      } else {
+        approved.add(code);
+        element.classList.add('approved');
+      }
+      saveProgress();
+      renderMalla();
+    }
+
+    function renderMalla() {
+      const container = document.getElementById('mallaContainer');
+      container.innerHTML = '';
+      for (let year = 1; year <= 5; year++) {
+        const yearDiv = document.createElement('div');
+        yearDiv.className = 'year';
+        const title = document.createElement('h2');
+        title.textContent = `Año ${year}`;
+        yearDiv.appendChild(title);
+        for (let sem = 1; sem <= 2; sem++) {
+          const semDiv = document.createElement('div');
+          semDiv.className = 'semester';
+          const semTitle = document.createElement('h3');
+          semTitle.textContent = sem === 1 ? '1° Cuatrimestre' : '2° Cuatrimestre';
+          semDiv.appendChild(semTitle);
+
+          for (const [code, subject] of Object.entries(subjects)) {
+            if (subject.year === year && subject.sem === sem) {
+              const subjDiv = document.createElement('div');
+              subjDiv.className = 'subject';
+              subjDiv.textContent = subject.name;
+              if (approved.has(code)) {
+                subjDiv.classList.add('approved');
+              } else if (!canUnlock(code)) {
+                subjDiv.classList.add('locked');
+                subjDiv.dataset.tooltip = 'Requiere: ' + subject.req.map(r => subjects[r]?.name || r).join(', ');
+              }
+              subjDiv.addEventListener('click', () => toggleSubject(code, subjDiv));
+              semDiv.appendChild(subjDiv);
+            }
+          }
+
+          yearDiv.appendChild(semDiv);
+        }
+        container.appendChild(yearDiv);
+      }
+    }
+
+    renderMalla();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito&family=Quicksand:wght@600&display=swap" rel="stylesheet">
+</body>
+</html>
